@@ -1,13 +1,16 @@
 import * as vscode from 'vscode';
-import { SvgOutlineParser } from './outline/SvgOutlineParser';
-import type { OutlineNode, OutlineParser } from './outline/OutlineNode';
-import type { Feature } from './FeatureScope';
-import { svgFiles, type ResourceFilter } from './SvgResources';
+import type { FilePattern } from '../files/SvgFilePattern';
+import { svgFiles } from '../files/SvgFilePattern';
+import type { OutlineNode, OutlineParser } from '../outline/OutlineNode';
+import { SvgOutlineParser } from '../outline/SvgOutlineParser';
 
-/** Adapts editor-independent source ranges to the native Outline protocol. */
-export class SvgDocumentSymbols implements vscode.DocumentSymbolProvider {
+/**
+ * Host adapter for the native Outline. It converts editor-neutral nodes with source
+ * ranges into DocumentSymbols; parsing and display names stay outside the protocol.
+ */
+export class OutlineSymbolProvider implements vscode.DocumentSymbolProvider {
   constructor(private readonly parser: OutlineParser = new SvgOutlineParser(),
-    private readonly files: ResourceFilter = svgFiles) {}
+    private readonly files: FilePattern = svgFiles) {}
 
   provideDocumentSymbols(document: vscode.TextDocument, token: vscode.CancellationToken): vscode.DocumentSymbol[] {
     if (token.isCancellationRequested || !this.files.matches(document.uri.path)) return [];
@@ -33,12 +36,3 @@ export class SvgDocumentSymbols implements vscode.DocumentSymbolProvider {
     return new vscode.DocumentSymbol(node.name, '', vscode.SymbolKind.Object, range, selection);
   }
 }
-
-export const sourceOutline: Feature = {
-  id: 'source-outline',
-  register(scope) {
-    scope.own(vscode.languages.registerDocumentSymbolProvider(
-      [{ pattern: svgFiles.pattern }], new SvgDocumentSymbols(), { label: 'SVG Software Lab' },
-    ));
-  },
-};

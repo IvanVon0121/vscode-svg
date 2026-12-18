@@ -3,8 +3,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import * as vscode from 'vscode';
-import { SvgFileDecorations } from '../../src/SvgFileDecorations';
-import { SvgDocumentSymbols } from '../../src/SvgDocumentSymbols';
+import { svgBadge } from '../../src/files/SvgBadge';
+import { svgFiles } from '../../src/files/SvgFilePattern';
+import { FileBadgeProvider } from '../../src/vscode/FileBadgeProvider';
+import { OutlineSymbolProvider } from '../../src/vscode/OutlineSymbolProvider';
 
 interface Check { name: string; passed: true }
 
@@ -44,7 +46,7 @@ export async function run(): Promise<void> {
   await vscode.window.showTextDocument(document);
   const source = document.getText();
   const cancellation = new vscode.CancellationTokenSource();
-  const decorations = new SvgFileDecorations();
+  const decorations = new FileBadgeProvider(svgFiles, svgBadge);
   const symbols = async () => {
     const result = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
       'vscode.executeDocumentSymbolProvider', uri,
@@ -117,12 +119,12 @@ export async function run(): Promise<void> {
     await check('cancelled decoration and symbol queries return without results', async () => {
       cancellation.cancel();
       assert.equal(await decorations.provideFileDecoration(uri, cancellation.token), undefined);
-      assert.deepEqual(new SvgDocumentSymbols().provideDocumentSymbols(document, cancellation.token), []);
+      assert.deepEqual(new OutlineSymbolProvider().provideDocumentSymbols(document, cancellation.token), []);
     });
     await check('temporary provider registration and disposal use actual host lifecycles', async () => {
       const badgeRegistration = vscode.window.registerFileDecorationProvider(decorations);
       const symbolRegistration = vscode.languages.registerDocumentSymbolProvider(
-        { pattern: '**/*.not-svg' }, new SvgDocumentSymbols(),
+        { pattern: '**/*.not-svg' }, new OutlineSymbolProvider(),
       );
       badgeRegistration.dispose();
       symbolRegistration.dispose();

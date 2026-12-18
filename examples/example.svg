@@ -1,9 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="900" viewBox="0 0 960 900">
   <g id="flowchart">
     <rect id="start" x="20" y="40" width="160" height="60" fill="#4a90d9" />
     <g id="content">
       <text x="40" y="75">开始</text>
     </g>
     <line id="arrow" x1="180" y1="70" x2="280" y2="70" stroke="black" />
+  </g>
+
+  <defs>
+    <linearGradient id="panel-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef4fa" />
+      <stop offset="1" stop-color="#dbe7f3" />
+    </linearGradient>
+    <marker id="arrow-head" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#4a5568" />
+    </marker>
+    <clipPath id="panel-clip">
+      <rect x="40" y="260" width="880" height="470" rx="16" />
+    </clipPath>
+    <g id="icon-check">
+      <circle cx="0" cy="0" r="9" fill="#38a169" />
+      <path d="M-4,0 L-1,3 L5,-3" fill="none" stroke="white" stroke-width="2" />
+    </g>
+  </defs>
+
+  <g id="architecture">
+    <rect id="panel" x="40" y="260" width="880" height="470" rx="16" fill="url(#panel-fill)" clip-path="url(#panel-clip)" />
+    <text id="panel-title" x="72" y="300" font-size="20" fill="#1a365d">分层结构示例</text>
+
+    <g id="layers" transform="translate(0,20)">
+      <g id="layer-view">
+        <rect id="view-box" x="72" y="330" width="760" height="110" rx="10" fill="white" stroke="#a0aec0" />
+        <text x="92" y="356" font-size="15" fill="#2d3748">表现层</text>
+        <g id="view-nodes">
+          <circle id="badge-node" cx="220" cy="402" r="26" fill="#4299e1" />
+          <ellipse id="outline-node" cx="360" cy="402" rx="48" ry="26" fill="#48bb78" />
+          <g id="view-caption">
+            <rect id="caption-bg" x="470" y="378" width="330" height="48" rx="8" fill="#edf2f7" />
+            <text x="486" y="396" font-size="13" fill="#4a5568">
+              <tspan id="caption-line">资源管理器标记与原生大纲</tspan>
+            </text>
+            <g id="caption-icons">
+              <use id="check-badge" href="#icon-check" x="486" y="414" />
+              <use id="check-outline" href="#icon-check" x="520" y="414" />
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <g id="layer-domain">
+        <rect id="domain-box" x="72" y="470" width="760" height="150" rx="10" fill="white" stroke="#a0aec0" />
+        <text x="92" y="496" font-size="15" fill="#2d3748">领域与协议</text>
+        <g id="domain-nodes">
+          <polygon id="parser-node" points="150,545 210,515 270,545 210,575" fill="#ed8936" />
+          <polyline id="flow-line" points="300,545 340,520 380,570 420,545" fill="none" stroke="#4a5568" stroke-width="2" />
+          <path id="curve" d="M470,545 C500,505 560,585 600,545" fill="none" stroke="#805ad5" stroke-width="2" />
+          <g id="domain-detail">
+            <rect id="detail-bg" x="630" y="515" width="180" height="90" rx="8" fill="#f7fafc" stroke="#cbd5e0" />
+            <text id="detail-title" x="648" y="540" font-size="13" fill="#2d3748">扩展点</text>
+            <g id="detail-items">
+              <circle id="dot-shape" cx="652" cy="562" r="5" fill="#4a90d9" />
+              <circle id="dot-command" cx="652" cy="580" r="5" fill="#48bb78" />
+              <line id="detail-divider" x1="668" y1="556" x2="792" y2="556" stroke="#e2e8f0" />
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <g id="connectors">
+      <path id="edge-view-domain" d="M120,440 L120,470" fill="none" stroke="#4a5568" stroke-width="2" marker-end="url(#arrow-head)" />
+      <path id="edge-domain-outline" d="M800,600 C840,600 848,420 812,402" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="6 4" />
+    </g>
+  </g>
+
+  <g id="legend" transform="translate(80,770)">
+    <text id="legend-title" x="0" y="0" font-size="16" fill="#1a365d">图例</text>
+    <g id="legend-items">
+      <g id="legend-item-shape">
+        <rect id="swatch-shape" x="0" y="18" width="18" height="18" rx="3" fill="#ed8936" />
+        <text x="28" y="32" font-size="13" fill="#4a5568">图形提供者</text>
+      </g>
+      <g id="legend-item-command">
+        <circle id="swatch-command" cx="9" cy="68" r="9" fill="#48bb78" />
+        <text x="28" y="73" font-size="13" fill="#4a5568">命令</text>
+      </g>
+      <g id="legend-item-badge">
+        <rect id="swatch-badge" x="0" y="93" width="18" height="18" rx="3" fill="#4299e1" />
+        <text x="28" y="107" font-size="13" fill="#4a5568">文件标记</text>
+      </g>
+    </g>
   </g>
 </svg>

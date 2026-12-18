@@ -1,20 +1,23 @@
 import * as vscode from 'vscode';
-import { FeatureScope, type Feature } from './FeatureScope';
-import { svgFiles, type ResourceFilter } from './SvgResources';
+import type { BadgePolicy } from '../core/Badge';
+import type { Disposable } from '../core/Disposable';
+import { FeatureScope } from '../core/FeatureScope';
+import type { FilePattern } from '../files/SvgFilePattern';
+import { globFor } from './FileSelector';
 
-export type FileBadge = (file: vscode.Uri) => vscode.FileDecoration | undefined;
-const defaultBadge: FileBadge = () => ({ badge: '[]', tooltip: 'SVG file', propagate: false });
-
-/** VS Code owns file identity and rendering. Only regular files reach the badge policy. */
-export class SvgFileDecorations implements vscode.FileDecorationProvider, vscode.Disposable {
+/**
+ * Host adapter for file decorations. It knows the protocol (provider, watcher, cancellation)
+ * but nothing about SVG; what a file looks like comes from the injected policy.
+ */
+export class FileBadgeProvider implements vscode.FileDecorationProvider, Disposable {
   private readonly resources = new FeatureScope();
   private readonly changed = this.resources.own(new vscode.EventEmitter<vscode.Uri>());
   readonly onDidChangeFileDecorations = this.changed.event;
   private disposed = false;
 
-  constructor(private readonly files: ResourceFilter = svgFiles, private readonly badge: FileBadge = defaultBadge) {
+  constructor(private readonly files: FilePattern, private readonly policy: BadgePolicy) {
     try {
-      const watcher = this.resources.own(vscode.workspace.createFileSystemWatcher(files.pattern));
+      const watcher = this.resources.own(vscode.workspace.createFileSystemWatcher(globFor(files)));
       const notify = (uri: vscode.Uri) => this.changed.fire(uri);
       this.resources.own(watcher.onDidCreate(notify));
       this.resources.own(watcher.onDidDelete(notify));
@@ -35,7 +38,7 @@ export class SvgFileDecorations implements vscode.FileDecorationProvider, vscode
       return undefined;
     }
     if (this.disposed || token.isCancellationRequested || !(stat.type & vscode.FileType.File)) return undefined;
-    return this.badge(uri);
+    return this.policy(uri.path);
   }
 
   dispose(): void {
@@ -43,11 +46,3 @@ export class SvgFileDecorations implements vscode.FileDecorationProvider, vscode
     this.resources.dispose();
   }
 }
-
-export const explorerBadge: Feature = {
-  id: 'explorer-badge',
-  register(scope) {
-    const provider = scope.own(new SvgFileDecorations());
-    scope.own(vscode.window.registerFileDecorationProvider(provider));
-  },
-};

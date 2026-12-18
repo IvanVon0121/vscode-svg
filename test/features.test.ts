@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
-import { FeatureScope, type Feature } from '../src/FeatureScope';
+import { FeatureScope } from '../src/core/FeatureScope';
+import type { Feature } from '../src/core/Feature';
 import { SvgOutlineParser } from '../src/outline/SvgOutlineParser';
-import { extensionFilter, svgFiles } from '../src/SvgResources';
-import type { SvgDocumentSymbols } from '../src/SvgDocumentSymbols';
-import type { SvgFileDecorations } from '../src/SvgFileDecorations';
+import { filePattern, svgFiles } from '../src/files/SvgFilePattern';
+import { globFor } from '../src/vscode/FileSelector';
+import type { OutlineSymbolProvider } from '../src/vscode/OutlineSymbolProvider';
+import type { FileBadgeProvider } from '../src/vscode/FileBadgeProvider';
 import type { CancellationToken, TextDocument, Uri } from 'vscode';
 
 // Registration must finish before activation can commit its resources.
@@ -28,14 +30,14 @@ test('a third feature installs independently and disposal is reverse-ordered and
 });
 
 test('one extension setting drives both direct queries and case-sensitive host globs', () => {
-  assert.equal(svgFiles.pattern, '**/*.[sS][vV][gG]');
-  const alternate = extensionFilter('X2');
-  assert.equal(alternate.pattern, '**/*.[xX]2');
+  assert.equal(globFor(svgFiles), '**/*.[sS][vV][gG]');
+  const alternate = filePattern('X2');
+  assert.equal(globFor(alternate), '**/*.[xX]2');
   assert.equal(alternate.matches('/folder/name.x2'), true);
   assert.equal(alternate.matches('/folder/name.X2'), true);
   assert.equal(alternate.matches('/folder/name.x2.bak'), false);
   assert.equal(alternate.matches('/folder/name.svg'), false);
-  assert.throws(() => extensionFilter('*.svg'), /invalid file extension/);
+  assert.throws(() => filePattern('*.svg'), /invalid file extension/);
 });
 
 test('a naming strategy sees decoded IDs without changing source navigation', () => {
@@ -50,7 +52,7 @@ test('a naming strategy sees decoded IDs without changing source navigation', ()
 function host(fail?: 'watch' | 'symbols') {
   const disposed: string[] = [], patterns: string[] = [];
   const own = (id: string) => ({ dispose() { disposed.push(id); } });
-  let decorations!: SvgFileDecorations, symbols!: SvgDocumentSymbols;
+  let decorations!: FileBadgeProvider, symbols!: OutlineSymbolProvider;
   let stats = 0;
   const api = {
     FileType: { File: 1 }, SymbolKind: { Object: 18 },
@@ -65,8 +67,8 @@ function host(fail?: 'watch' | 'symbols') {
           onDidChange() { if (fail === 'watch') throw new Error('watch failed'); return own('change'); } };
       },
     },
-    window: { registerFileDecorationProvider(provider: SvgFileDecorations) { decorations = provider; return own('badge'); } },
-    languages: { registerDocumentSymbolProvider(selector: { pattern: string }[], provider: SvgDocumentSymbols) {
+    window: { registerFileDecorationProvider(provider: FileBadgeProvider) { decorations = provider; return own('badge'); } },
+    languages: { registerDocumentSymbolProvider(selector: { pattern: string }[], provider: OutlineSymbolProvider) {
       if (fail === 'symbols') throw new Error('symbols failed');
       patterns.push(selector[0]!.pattern); symbols = provider; return own('symbols');
     } },
@@ -97,7 +99,7 @@ test('partial watcher and host registration failures release every owned resourc
 test('bundle uses the same file policy, handles races and preserves deep Outline order', async () => {
   const h = host();
   h.activate();
-  assert.deepEqual(h.patterns, [svgFiles.pattern, svgFiles.pattern]);
+  assert.deepEqual(h.patterns, [globFor(svgFiles), globFor(svgFiles)]);
   assert.equal(await h.badge('demo.svg.bak'), undefined);
   assert.equal(h.stats(), 0);
   assert.equal((await h.badge('demo.sVg'))?.badge, '[]');

@@ -1,12 +1,7 @@
-import type { Disposable } from 'vscode';
+import type { Disposable } from './Disposable';
+import type { Feature } from './Feature';
 
-/** Register each disposable immediately, including resources allocated before a host call. */
-export interface Feature {
-  readonly id: string;
-  // Unlike void, undefined rejects Promise-returning installers at compile time.
-  register(scope: FeatureScope): undefined;
-}
-
+/** Owns every resource a set of features registers, and releases them in reverse order. */
 export class FeatureScope implements Disposable {
   private readonly resources: Disposable[] = [];
   private closed = false;
